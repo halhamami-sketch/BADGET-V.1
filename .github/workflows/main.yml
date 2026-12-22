@@ -29,7 +29,7 @@ jobs:
           packages: 'platform-tools'
           accept-android-sdk-licenses: true
 
-      - name: Install Android platform
+      - name: Install Android packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
@@ -37,11 +37,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Find Android project
+        run: |
+          FILE=$(find . -name settings.gradle -not -path '*/.gradle/*' -print -quit)
+          if [ -z "$FILE" ]; then
+            echo "ERROR: settings.gradle not found"
+            find . -maxdepth 4 -type f
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "PROJECT_DIR=$DIR" >> $GITHUB_ENV
+          echo "Found project in: $DIR"
+
       - name: Build APK
         run: gradle :app:assembleDebug
+        working-directory: ${{ github.workspace }}/${{ env.PROJECT_DIR }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MasroofAlBait
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: '**/app/build/outputs/apk/debug/app-debug.apk'
